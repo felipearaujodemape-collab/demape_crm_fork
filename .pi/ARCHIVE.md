@@ -168,3 +168,53 @@ Three patterns were considered:
 
 > Current stable API: [SPEC.md — formDialog API](./SPEC.md#formdialog-api)  
 > Full guide with examples: [feats/form-scripting/form-dialog.md](./feats/form-scripting/form-dialog.md)
+
+## Local CRM customizations - 2026-08-14
+
+The following project-specific changes are implemented in the current checkout:
+
+- Deal tabs were reduced to the supported Activity and Data surfaces on desktop and mobile.
+- The earlier standalone QuotationModal prototype was retired; the approved quotation cockpit lives in the Deal Quotations tab.
+- Organization desktop and mobile views and the organization modal were updated for the current custom flow.
+- The deterministic Deal context backend remains versioned in the demape_crm custom app, with its patch and tests outside this generic CRM app.
+- scripts/codex-task-queue.sh provides the shared lock used by concurrent Codex conversations; the operating procedure is documented in AGENTS.md.
+
+Validation evidence for this batch: frontend build completed with the available memory, and the existing frontend suite reported 129 passing tests. Interactive authenticated browser validation remained pending at the end of that batch and was completed during the quotation cockpit delivery below.
+
+## Deal quotation cockpit - 2026-08-18
+
+> **Completed.** The permission-aware quotation cockpit now lives inside the existing Deal **Quotations** tab on desktop and mobile.
+
+### Decision and boundary
+
+The earlier separate Desk Page and side-panel button put the workflow outside the seller's Deal context. The side-panel entry was removed and the primary surface was moved into the center of the Deal Quotations tab.
+
+Form Scripts cannot replace the body of a CRM tab with a custom Vue component. The approved exception is therefore limited to mounting `DealQuotationCockpit.vue` from `Deal.vue` and `MobileDeal.vue`. Business rules and persistence remain in the versioned `demape_crm` custom app; this is not authorization to expand the legacy CRM-core quotation flow.
+
+### Delivered behavior
+
+- Separate phase, commercial status, restricted margin, calculation, approval, document, and acceptance facts.
+- Persisted watch-outs for approval, PDF, active reference, snapshot, freight, and authorized margin policy alerts.
+- Contextual approve, generate PDF, or download PDF primary action.
+- Manual WhatsApp handoff by copying a message; no automatic external send.
+- Clone, new revision, recalculate, and atomically set the active reference.
+- Written approval evidence with optional attachment.
+- Project and parent-quotation cancellation remain visible but disabled pending functional decisions.
+- Loading, empty, error, pagination, desktop, and mobile states.
+- Idempotent removal of the misplaced quotation button from CRM Deal side-panel layouts.
+- `Abrir` now shows a permission-aware read-only detail with commercial data, products, freight, lifecycle, PDF, acceptance, and restricted financial/approval information.
+- Customer acceptance is exposed in that detail as `Cliente Aprovado` and continues to use the immutable backend acceptance service.
+- All card actions share one equal-width right-side rail with compact labels and explanatory tooltips.
+
+The accepted quotation remains immutable as the active reference. Simplified quotations are identified separately, but simplified PDF generation remains disabled until its own eligibility/calculation contract is implemented.
+
+Full functional, permission, lifecycle, architecture, and validation reference: [Deal quotation cockpit](../docs/quotation-cockpit.md).
+
+### Validation
+
+- CRM frontend: 135 passing unit tests.
+- `demape_crm`: 56 passing backend tests, including 5 focused cockpit tests.
+- ESLint and `git diff --check`: clean on the changed scope.
+- Production frontend build: successful with a 4 GB Node heap.
+- Bench migration: successful.
+- Authenticated desktop presentation: manually accepted by the user in the Deal Quotations tab.

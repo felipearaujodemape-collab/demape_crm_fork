@@ -60,7 +60,13 @@
       class="flex flex-1 overflow-auto flex-col [&_[role='tab']]:px-0 [&_[role='tab']]:shrink-0 [&_[role='tablist']]:px-3 [&_[role='tablist']]:min-h-[45px] [&_[role='tablist']]:gap-7.5 [&_[role='tabpanel']:not([hidden])]:flex [&_[role='tabpanel']:not([hidden])]:grow"
     >
       <template #tab-panel="{ tab }">
-        <div v-if="tab.name == 'Details'">
+        <DealQuotationCockpit
+          v-if="tab.name === 'Quotations'"
+          ref="quotationCockpit"
+          :dealId="dealId"
+          @new="openQuotationWizard()"
+        />
+        <div v-else-if="tab.name === 'Data'">
           <SLASection
             v-if="doc.sla_status"
             v-model="doc"
@@ -270,14 +276,8 @@ import Icon from '@/components/Icon.vue'
 import DetailsIcon from '@/components/Icons/DetailsIcon.vue'
 import LoadingIndicator from '@/components/Icons/LoadingIndicator.vue'
 import ActivityIcon from '@/components/Icons/ActivityIcon.vue'
-import EmailIcon from '@/components/Icons/EmailIcon.vue'
 import Email2Icon from '@/components/Icons/Email2Icon.vue'
-import CommentIcon from '@/components/Icons/CommentIcon.vue'
 import PhoneIcon from '@/components/Icons/PhoneIcon.vue'
-import TaskIcon from '@/components/Icons/TaskIcon.vue'
-import NoteIcon from '@/components/Icons/NoteIcon.vue'
-import AttachmentIcon from '@/components/Icons/AttachmentIcon.vue'
-import WhatsAppIcon from '@/components/Icons/WhatsAppIcon.vue'
 import IndicatorIcon from '@/components/Icons/IndicatorIcon.vue'
 import ArrowUpRightIcon from '@/components/Icons/ArrowUpRightIcon.vue'
 import SuccessIcon from '@/components/Icons/SuccessIcon.vue'
@@ -287,6 +287,7 @@ import OrganizationModal from '@/components/Modals/OrganizationModal.vue'
 import LostReasonModal from '@/components/Modals/LostReasonModal.vue'
 import AssignTo from '@/components/AssignTo.vue'
 import ContactModal from '@/components/Modals/ContactModal.vue'
+import DealQuotationCockpit from '@/components/DealQuotationCockpit.vue'
 import Section from '@/components/CollapsibleSection.vue'
 import Link from '@/components/Controls/Link.vue'
 import SidePanelLayout from '@/components/SidePanelLayout.vue'
@@ -299,9 +300,6 @@ import { globalStore } from '@/stores/global'
 import { statusesStore } from '@/stores/statuses'
 import { getMeta } from '@/stores/meta'
 import { useDocument } from '@/data/document'
-import { isMobileView } from '@/composables/settings'
-import { whatsappEnabled } from '@/composables/whatsapp'
-import { callEnabled } from '@/composables/telephony'
 import { useActiveTabManager } from '@/composables/useActiveTabManager'
 import {
   createResource,
@@ -334,6 +332,7 @@ const showDeleteLinkedDocModal = ref(false)
 
 const {
   triggerOnChange,
+  triggerButton,
   triggerOnRender,
   assignees,
   document,
@@ -431,25 +430,9 @@ usePageMeta(() => {
 const tabs = computed(() => {
   let tabOptions = [
     {
-      name: 'Details',
-      label: __('Details'),
-      icon: DetailsIcon,
-      condition: () => isMobileView.value,
-    },
-    {
       name: 'Activity',
       label: __('Activity'),
       icon: ActivityIcon,
-    },
-    {
-      name: 'Emails',
-      label: __('Emails'),
-      icon: EmailIcon,
-    },
-    {
-      name: 'Comments',
-      label: __('Comments'),
-      icon: CommentIcon,
     },
     {
       name: 'Data',
@@ -457,35 +440,27 @@ const tabs = computed(() => {
       icon: DetailsIcon,
     },
     {
-      name: 'Calls',
-      label: __('Calls'),
-      icon: PhoneIcon,
-      condition: () => callEnabled.value,
-    },
-    {
-      name: 'Tasks',
-      label: __('Tasks'),
-      icon: TaskIcon,
-    },
-    {
-      name: 'Notes',
-      label: __('Notes'),
-      icon: NoteIcon,
-    },
-    {
-      name: 'Attachments',
-      label: __('Attachments'),
-      icon: AttachmentIcon,
-    },
-    {
-      name: 'WhatsApp',
-      label: __('WhatsApp'),
-      icon: WhatsAppIcon,
-      condition: () => whatsappEnabled.value,
+      name: 'Quotations',
+      label: __('Cotações'),
+      icon: DetailsIcon,
     },
   ]
-  return tabOptions.filter((tab) => (tab.condition ? tab.condition() : true))
+  return tabOptions
 })
+const quotationCockpit = ref(null)
+
+async function openQuotationWizard(quotation = null) {
+  document.doc.__quotation_wizard_name = quotation?.name
+    ? String(quotation.name)
+    : ''
+  try {
+    await triggerButton('cotacoes')
+  } finally {
+    delete document.doc.__quotation_wizard_name
+    await quotationCockpit.value?.reload()
+  }
+}
+
 const { tabIndex } = useActiveTabManager(tabs, 'lastDealTab')
 
 const sections = createResource({

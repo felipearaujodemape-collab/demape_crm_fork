@@ -130,6 +130,9 @@ const tabs = createResource({
     return _tabs.forEach((tab) => {
       tab.sections.forEach((section) => {
         section.columns.forEach((column) => {
+          column.fields = column.fields.filter(
+            (field) => field.fieldname !== 'cpf_cnpj',
+          )
           column.fields.forEach((field) => {
             if (field.fieldname == 'address') {
               field.create = (value, close) => {

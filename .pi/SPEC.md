@@ -291,7 +291,7 @@ yarn test          # watch mode
 yarn test:run      # single run (CI)
 ```
 
-**Current state**: 6 test files · 118 tests · ~250ms
+**Current state**: 8 test files · 134 tests
 
 ### Test files
 
@@ -303,6 +303,8 @@ yarn test:run      # single run (CI)
 | `scriptHelpers.test.js` | getClassNames, createDocProxy |
 | `parseLinkFilters.test.js` | Safe JSON/object parsing for link_filters |
 | `renderFieldLayoutDialog.test.js` | Promise behavior, options passthrough, onSubmit/onCancel, concurrent dialogs |
+| `applyStateFieldOptions.test.js` | State-dependent field-option updates |
+| `quotation.test.js` | Quotation totals, freight selection, cockpit formatting, actions, and WhatsApp handoff |
 
 ### Rules for adding tests
 

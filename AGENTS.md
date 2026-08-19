@@ -67,7 +67,7 @@ yarn test:run      # single run
 yarn test          # watch mode
 ```
 
-- **118 tests · ~250ms** — all must pass before committing
+- **134 tests** — all must pass before committing
 - Location: `frontend/tests/unit/`
 - Only pure utility functions are unit-tested (no Vue component tests yet)
 - Add tests in `tests/unit/` when adding pure logic to `src/utils/`
@@ -102,3 +102,23 @@ archives/        — old docs preserved verbatim
 
 When a phase completes: move its spec from PLAN.md to ARCHIVE.md, update SPEC.md if
 the API surface changed.
+
+---
+
+## Shared change queue
+
+Para evitar que conversas diferentes alterem este mesmo bench ao mesmo tempo,
+obtenha a trava antes de editar, migrar, compilar, testar com efeitos externos ou
+reiniciar processos:
+
+1. `scripts/codex-task-queue.sh status`
+2. `scripts/codex-task-queue.sh acquire "resumo da solicitacao"`
+3. Execute uma solicitacao completa: verificar, implementar, testar, migrar, validar, revisar diff e commitar.
+4. `scripts/codex-task-queue.sh release <token>`
+
+Use uma conversa por mudanca e aguarde quando a trava estiver ocupada. Nao remova
+uma trava de outra conversa; `force-release` so e permitido quando o responsavel
+confirmar que a conversa dona nao esta mais executando.
+
+A trava protege o bench compartilhado, nao substitui revisar `git status` e nao
+autoriza misturar mudancas de solicitacoes diferentes no mesmo commit.

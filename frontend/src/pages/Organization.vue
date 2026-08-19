@@ -141,22 +141,106 @@
         </button>
       </template>
       <template #tab-panel="{ tab }">
+        <section
+          v-if="tab.key === 'operational_companies'"
+          class="m-5 flex min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg-medium text-ink-gray-9">
+                {{ __('Empresas Operacionais') }}
+              </h2>
+              <p class="mt-1 text-sm text-ink-gray-6">
+                {{
+                  __(
+                    'Empresas-filhas e CNPJs vinculados a este grupo econômico.',
+                  )
+                }}
+              </p>
+            </div>
+            <Button
+              :label="__('Adicionar empresa')"
+              iconLeft="plus"
+              variant="solid"
+              @click="openOperationalCompanyModal()"
+            />
+          </div>
+          <div
+            v-if="operationalCompanies.data?.length"
+            class="overflow-hidden rounded-lg border border-outline-gray-modals"
+          >
+            <div
+              v-for="company in operationalCompanies.data"
+              :key="company.name"
+              class="grid grid-cols-1 gap-3 border-b border-outline-gray-modals px-4 py-3 last:border-b-0 sm:grid-cols-[minmax(0,1.6fr)_minmax(10rem,1fr)_minmax(7rem,0.7fr)_auto] sm:items-center"
+            >
+              <div class="min-w-0">
+                <p class="truncate text-base-medium text-ink-gray-9">
+                  {{ company.razao_social }}
+                </p>
+                <p
+                  v-if="company.nome_fantasia"
+                  class="truncate text-sm text-ink-gray-6"
+                >
+                  {{ company.nome_fantasia }}
+                </p>
+              </div>
+              <div>
+                <p class="text-xs text-ink-gray-5">{{ __('CNPJ') }}</p>
+                <p class="text-sm-medium text-ink-gray-8">{{ company.cnpj }}</p>
+              </div>
+              <div>
+                <p class="text-xs text-ink-gray-5">{{ __('Loja') }}</p>
+                <p class="text-sm text-ink-gray-8">
+                  {{ company.loja_externa || '—' }}
+                </p>
+              </div>
+              <Button
+                :label="__('Editar')"
+                variant="outline"
+                @click="openOperationalCompanyModal(company)"
+              />
+            </div>
+          </div>
+          <div
+            v-else
+            class="flex flex-1 flex-col items-center justify-center rounded-lg border border-dashed border-outline-gray-modals px-6 py-12 text-center"
+          >
+            <p class="text-base-medium text-ink-gray-8">
+              {{ __('Nenhuma empresa operacional vinculada') }}
+            </p>
+            <p class="mt-1 max-w-md text-sm text-ink-gray-6">
+              {{
+                __(
+                  'Cadastre a primeira empresa-filha e informe o CNPJ que será usado nas solicitações de cotação.',
+                )
+              }}
+            </p>
+            <Button
+              class="mt-4"
+              :label="__('Adicionar empresa')"
+              iconLeft="plus"
+              variant="outline"
+              @click="openOperationalCompanyModal()"
+            />
+          </div>
+        </section>
         <DealsListView
-          v-if="tab.label === 'Deals' && rows.length"
+          v-else-if="tab.key === 'deals' && rows.length"
           class="mt-4"
           :rows="rows"
           :columns="columns"
           :options="{ selectable: false, showTooltip: false }"
         />
         <ContactsListView
-          v-if="tab.label === 'Contacts' && rows.length"
+          v-else-if="tab.key === 'contacts' && rows.length"
           class="mt-4"
           :rows="rows"
           :columns="columns"
           :options="{ selectable: false, showTooltip: false }"
         />
         <EmptyState
-          v-if="!rows.length"
+          v-else-if="!rows.length"
           :icon="tab.icon"
           :name="__(tab.label)"
         />
@@ -189,6 +273,7 @@ import WebsiteIcon from '@/components/Icons/WebsiteIcon.vue'
 import CameraIcon from '@/components/Icons/CameraIcon.vue'
 import DealsIcon from '@/components/Icons/DealsIcon.vue'
 import ContactsIcon from '@/components/Icons/ContactsIcon.vue'
+import OrganizationsIcon from '@/components/Icons/OrganizationsIcon.vue'
 import DeleteLinkedDocModal from '@/components/DeleteLinkedDocModal.vue'
 import CustomActions from '@/components/CustomActions.vue'
 import { useDocument } from '@/data/document'
@@ -349,37 +434,70 @@ const sections = createResource({
 function getParsedSections(_sections) {
   return _sections.map((section) => {
     section.columns = section.columns.map((column) => {
-      column.fields = column.fields.map((field) => {
-        if (field.fieldname === 'address') {
-          return {
-            ...field,
-            create: (value, close) => {
-              showAddressModal()
-              close()
-            },
-            edit: (address) => showAddressModal(address),
+      column.fields = column.fields
+        .filter(
+          (field) =>
+            field.fieldname !== 'cpf_cnpj' && field.label !== 'CPF/CNPJ',
+        )
+        .map((field) => {
+          if (field.fieldname === 'address') {
+            return {
+              ...field,
+              create: (value, close) => {
+                showAddressModal()
+                close()
+              },
+              edit: (address) => showAddressModal(address),
+            }
+          } else {
+            return field
           }
-        } else {
-          return field
-        }
-      })
+        })
       return column
     })
     return section
   })
 }
 
+const operationalCompanies = createListResource({
+  type: 'list',
+  doctype: 'Empresa Operacional',
+  cache: ['operational_companies', props.organizationId],
+  fields: [
+    'name',
+    'razao_social',
+    'nome_fantasia',
+    'cnpj',
+    'loja_externa',
+    'modified',
+  ],
+  filters: {
+    organizacao: props.organizationId,
+  },
+  orderBy: 'razao_social asc',
+  pageLength: 100,
+  auto: true,
+})
+
 const tabIndex = ref(0)
 const tabs = [
   {
+    key: 'deals',
     label: 'Deals',
     icon: DealsIcon,
     count: computed(() => deals.data?.length),
   },
   {
+    key: 'contacts',
     label: 'Contacts',
     icon: ContactsIcon,
     count: computed(() => contacts.data?.length),
+  },
+  {
+    key: 'operational_companies',
+    label: 'Empresas Operacionais',
+    icon: OrganizationsIcon,
+    count: computed(() => operationalCompanies.data?.length),
   },
 ]
 
@@ -551,6 +669,21 @@ const contactColumns = [
 ]
 
 const { showModal } = useDoctypeModal()
+
+function openOperationalCompanyModal(company = null) {
+  showModal({
+    name: company?.name || null,
+    doctype: 'Empresa Operacional',
+    title: company
+      ? __('Editar Empresa Operacional')
+      : __('Adicionar Empresa Operacional'),
+    defaults: company ? {} : { organizacao: props.organizationId },
+    callbacks: {
+      afterInsert: () => operationalCompanies.reload(),
+      afterUpdate: () => operationalCompanies.reload(),
+    },
+  })
+}
 
 function showAddressModal(_address) {
   showModal({

@@ -312,20 +312,25 @@ const sections = createResource({
 function getParsedSections(_sections) {
   return _sections.map((section) => {
     section.columns = section.columns.map((column) => {
-      column.fields = column.fields.map((field) => {
-        if (field.fieldname === 'address') {
-          return {
-            ...field,
-            create: (value, close) => {
-              showAddressModal()
-              close()
-            },
-            edit: (address) => showAddressModal(address),
+      column.fields = column.fields
+        .filter(
+          (field) =>
+            field.fieldname !== 'cpf_cnpj' && field.label !== 'CPF/CNPJ',
+        )
+        .map((field) => {
+          if (field.fieldname === 'address') {
+            return {
+              ...field,
+              create: (value, close) => {
+                showAddressModal()
+                close()
+              },
+              edit: (address) => showAddressModal(address),
+            }
+          } else {
+            return field
           }
-        } else {
-          return field
-        }
-      })
+        })
       return column
     })
     return section
