@@ -105,6 +105,23 @@ the API surface changed.
 
 ---
 
+## Acesso ao checkout WSL pelo Codex no Windows
+
+O caminho UNC exibido pelo workspace serve para navegacao da interface, mas nao deve
+ser usado como diretorio de trabalho de processos Windows. O helper pode falhar
+antes de executar o comando, com helper_unknown_error: setup refresh had errors.
+
+Para ler, buscar, editar, validar ou executar testes neste bench, use um diretorio
+Windows estavel para iniciar o processo e entre diretamente no checkout com
+wsl.exe -d Ubuntu --cd /home/frappe/code/frappe-bench/apps/crm -- seguido do
+comando Linux. Para comandos compostos, execute bash -lc depois desse prefixo.
+
+Nao repita a mesma operacao pela ponte UNC depois desse erro. Troque imediatamente
+para /home/frappe/code/frappe-bench/apps/crm; para arquivos do app customizado, use
+o caminho Linux correspondente em /home/frappe/code/frappe-bench/apps/demape_crm.
+
+---
+
 ## Shared change queue
 
 Para evitar que conversas diferentes alterem este mesmo bench ao mesmo tempo,
