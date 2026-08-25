@@ -189,7 +189,7 @@
       :value="data[field.fieldname]"
       :placeholder="getPlaceholder(field)"
       :description="field.description"
-      @change="fieldChange($event.target.value, field)"
+      @update:modelValue="(value) => fieldChange(value, field)"
     />
     <Password
       v-else-if="field.fieldtype === 'Password'"
@@ -289,7 +289,7 @@
       :value="data[field.fieldname]"
       :disabled="Boolean(field.read_only)"
       :description="field.description"
-      @change="fieldChange($event.target.value, field)"
+      @update:modelValue="(value) => fieldChange(value, field)"
     />
   </div>
 </template>
